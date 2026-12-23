@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FilamentVault — Filament Tracker & Print Cost Calculator</title>
+<meta name="theme-color" content="#0e1420">
+<style>
+:root{--bg:#0e1420;--panel:#16202f;--panel2:#1c2a3d;--line:#2a3c55;--txt:#eaf1f9;--mut:#8fa5bd;--acc:#ff7a1a;--acc2:#ffb37a;--ok:#2fbf71;--bad:#e5484d;--warn:#f5b301;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--txt);background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+label{font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin:0 0 5px}
+.wrap{display:flex;min-height:100vh}
+.side{width:228px;background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.logo{font-size:20px;font-weight:800;padding:4px 10px 14px}.logo span{color:var(--acc)}
+.nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--txt);padding:11px 12px;border-radius:10px;font-weight:600}
+.nav button.on{background:var(--acc);color:#14100c}
+.nav button:hover:not(.on){background:var(--panel2)}
+.side .foot{margin-top:auto;font-size:12px;color:var(--mut);padding:8px 10px}
+.main{flex:1;padding:22px 26px;max-width:1180px;margin:0 auto;width:100%}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:22px 0 10px}h3{font-size:15px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.card .n{font-size:24px;font-weight:800}.card .l{color:var(--mut);font-size:12.5px;font-weight:600}
+.btn{background:var(--acc);color:#171310;border:0;border-radius:10px;padding:11px 18px;font-weight:700;min-height:46px}
+.btn:hover{background:var(--acc2)}
+.btn.ghost{background:var(--panel2);color:var(--txt);border:1.5px solid var(--line)}
+.btn.small{padding:7px 12px;min-height:38px;font-size:13.5px}
+.btn.danger{background:var(--bad);color:#fff}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:var(--panel2)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--panel2);border:1px solid var(--line)}
+.pill.low{background:#4a2c07;color:#ffb37a;border-color:#7a4a12}.pill.out{background:#4a1215;color:#ff9c9f;border-color:#7a1d20}.pill.okb{background:#0e3a24;color:#7fe6ae;border-color:#14532d}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);vertical-align:-3px;margin-right:7px}
+.bar{height:9px;background:var(--panel2);border-radius:99px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.mid{background:var(--warn)}.bar i.lowb{background:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:820px){.grid2{grid-template-columns:1fr}.side{width:70px}.side .lbl,.side .foot{display:none}.main{padding:16px}}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.modal{position:fixed;inset:0;background:rgba(4,8,14,.7);display:none;align-items:flex-start;justify-content:center;padding:26px 14px;z-index:50;overflow:auto}
+.modal.open{display:flex}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:640px;width:100%;padding:22px}
+.sheet h2{margin-top:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ok);color:#06130b;font-weight:700;padding:12px 20px;border-radius:12px;display:none;z-index:99}
+.banner{background:#4a2c07;border:1px solid #7a4a12;color:#ffd9ae;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-weight:600;display:none}
+.empty{color:var(--mut);text-align:center;padding:26px;border:1.5px dashed var(--line);border-radius:var(--r)}
+a{color:var(--acc2)}
+.mut{color:var(--mut)} .small{font-size:13px}
+.cost{font-weight:800;color:var(--acc2)}
+</style>
+</head>
+<body>
+<div class="banner" id="demoBanner"></div>
+<div class="wrap">
+  <aside class="side">
+    <div class="logo">🧵 Filament<span>Vault</span></div>
+    <nav class="nav">
+      <button data-view="home" class="on">🏠 <span class="lbl">Home</span></button>
+      <button data-view="spools">🧵 <span class="lbl">Spools</span></button>
+      <button data-view="prints">🖨️ <span class="lbl">Print log</span></button>
+      <button data-view="calc">🧮 <span class="lbl">Cost calculator</span></button>
+      <button data-view="wish">🛒 <span class="lbl">Wishlist</span></button>
+      <button data-view="settings">⚙️ <span class="lbl">Settings</span></button>
+    </nav>
+    <div class="foot">No subscription.<br>Your data stays on your machine.</div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<div class="modal" id="spoolModal"><div class="sheet">
+  <h2 id="spoolModalTitle">Add spool</h2>
+  <div class="frow"><div><label>Brand</label><input id="sp_brand" placeholder="e.g. eSUN, Bambu, Sunlu"></div>
+  <div><label>Material</label><select id="sp_material"><option>PLA</option><option>PLA+</option><option>PETG</option><option>ABS</option><option>ASA</option><option>TPU</option><option>Silk PLA</option><option>Matte PLA</option><option>Wood PLA</option><option>Carbon Fibre</option><option>Nylon</option><option>Other</option></select></div></div>
+  <div class="frow"><div><label>Colour name</label><input id="sp_colour" placeholder="e.g. Galaxy Black"></div>
+  <div><label>Colour</label><input id="sp_hex" type="color" value="#ff7a1a" style="padding:4px"></div></div>
+  <div class="frow"><div><label>Spool size (g)</label><input id="sp_size" type="number" value="1000" min="1"></div>
+  <div><label>Empty spool weight (g)</label><input id="sp_empty" type="number" value="140" min="0"></div>
+  <div><label>Filament left (g)</label><input id="sp_left" type="number" value="1000" min="0"></div></div>
+  <div class="frow"><div><label>Price paid (£)</label><input id="sp_price" type="number" step="0.01" placeholder="e.g. 14.99"></div>
+  <div><label>Stored / printer</label><input id="sp_loc" placeholder="e.g. Dry box 1, AMS slot 2"></div></div>
+  <div><label>Notes</label><input id="sp_notes" placeholder="Optional"></div>
+  <div class="actions"><button class="btn" id="spoolSave">Save spool</button><button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="spoolDelete" style="display:none">Delete</button></div>
+</div></div>
+
+<div class="modal" id="printModal"><div class="sheet">
+  <h2 id="printModalTitle">Log a print</h2>
+  <div><label>What did you print?</label><input id="pr_name" placeholder="e.g. Benchy, phone stand, replacement bracket"></div>
+  <div class="frow" style="margin-top:12px"><div><label>Spool used</label><select id="pr_spool"></select></div>
+  <div><label>Printer</label><select id="pr_printer"></select></div></div>
+  <div class="frow"><div><label>Filament used (g)</label><input id="pr_grams" type="number" min="0" placeholder="From your slicer"></div>
+  <div><label>Print time (hours)</label><input id="pr_hours" type="number" step="0.1" min="0" placeholder="e.g. 3.5"></div>
+  <div><label>Result</label><select id="pr_result"><option value="ok">✅ Success</option><option value="fail">❌ Failed</option></select></div></div>
+  <p class="small mut" id="pr_cost_preview"></p>
+  <div class="actions"><button class="btn" id="printSave">Save print</button><button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="printDelete" style="display:none">Delete</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>window.FV_DEMO=true;</script>
+<script>
+"use strict";
+const DEMO = !!window.FV_DEMO;
+const DEMO_MAX_SPOOLS = 6;
+const K = {spools:"fv1_spools", prints:"fv1_prints", printers:"fv1_printers", settings:"fv1_settings", wish:"fv1_wish"};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const save=(k,v)=>{localStorage.setItem(k,JSON.stringify(v)); pushFile();};
+let spools=load(K.spools,[]), prints=load(K.prints,[]), printers=load(K.printers,[{name:"Printer 1",watts:200}]),
+    wish=load(K.wish,[]),
+    settings=Object.assign({kwh:0.245, lowG:150, business:""}, load(K.settings,{}));
+let view="home", editSpoolId=null, editPrintId=null;
+const fmt=n=>"£"+(Math.round(n*100)/100).toFixed(2);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
+/* Permanent file saving when running inside the FilamentVault app (localhost) */
+function pushFile(){ if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;
+  clearTimeout(window._fvT); window._fvT=setTimeout(()=>{ try{fetch("/fv-save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({spools,prints,printers,wish,settings})}).catch(()=>{})}catch(e){} },700); }
+async function pullFile(){ if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;
+  try{ const r=await fetch("/fv-load"); if(!r.ok)return; const d=await r.json();
+    if(d && Array.isArray(d.spools) && spools.length===0 && d.spools.length){ spools=d.spools; prints=d.prints||[]; printers=d.printers||printers; wish=d.wish||[]; settings=Object.assign(settings,d.settings||{});
+      localStorage.setItem(K.spools,JSON.stringify(spools)); localStorage.setItem(K.prints,JSON.stringify(prints)); localStorage.setItem(K.printers,JSON.stringify(printers)); localStorage.setItem(K.wish,JSON.stringify(wish)); localStorage.setItem(K.settings,JSON.stringify(settings)); render(); }
+  }catch(e){} }
+
+function spoolCostPerG(s){ return s.size>0 && s.price>0 ? s.price/s.size : 0 }
+function printCost(p){ const s=spools.find(x=>x.id===p.spoolId); const fc=s?spoolCostPerG(s)*p.grams:0;
+  const pr=printers.find(x=>x.name===p.printer)||printers[0]; const watts=pr?pr.watts:200;
+  const ec=(watts/1000)*p.hours*settings.kwh; return {filament:fc, elec:ec, total:fc+ec} }
+function spoolState(s){ if(s.left<=0)return["out","Empty"]; if(s.left<=settings.lowG)return["low","Low"]; return["okb","In stock"] }
+
+function render(){
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===view));
+  const m=document.getElementById("main");
+  if(view==="home")m.innerHTML=vHome(); else if(view==="spools")m.innerHTML=vSpools();
+  else if(view==="prints")m.innerHTML=vPrints(); else if(view==="calc")m.innerHTML=vCalc();
+  else if(view==="wish")m.innerHTML=vWish(); else if(view==="settings")m.innerHTML=vSettings();
+  bind();
+}
+function vHome(){
+  const totalG=spools.reduce((a,s)=>a+s.left,0), value=spools.reduce((a,s)=>a+spoolCostPerG(s)*s.left,0);
+  const spent=prints.reduce((a,p)=>a+printCost(p).total,0);
+  const fails=prints.filter(p=>p.result==="fail").length;
+  const low=spools.filter(s=>s.left>0&&s.left<=settings.lowG), out=spools.filter(s=>s.left<=0);
+  let h=`<h1>Your filament, under control 🧵</h1><p class="sub">Every spool, every gram, every print cost — no more guessing, no more spreadsheet.</p>
+  <div class="cards">
+    <div class="card"><div class="n">${spools.length}</div><div class="l">SPOOLS TRACKED</div></div>
+    <div class="card"><div class="n">${(totalG/1000).toFixed(2)} kg</div><div class="l">FILAMENT IN STOCK</div></div>
+    <div class="card"><div class="n">${fmt(value)}</div><div class="l">STOCK VALUE</div></div>
+    <div class="card"><div class="n">${prints.length}</div><div class="l">PRINTS LOGGED</div></div>
+    <div class="card"><div class="n">${fmt(spent)}</div><div class="l">TOTAL PRINT COST</div></div>
+    <div class="card"><div class="n">${prints.length?Math.round(fails/prints.length*100):0}%</div><div class="l">FAIL RATE</div></div>
+  </div>`;
+  if(low.length||out.length){ h+=`<h2>⚠️ Needs attention</h2>`+[...out,...low].map(s=>`<p><span class="dot" style="background:${esc(s.hex)}"></span><b>${esc(s.brand)} ${esc(s.material)} — ${esc(s.colour)}</b>: ${s.left<=0?"<b>empty</b>":s.left+"g left"}</p>`).join("") }
+  h+=`<h2>Quick actions</h2><div class="actions" style="margin-top:0">
+    <button class="btn" data-act="add-spool">＋ Add a spool</button>
+    <button class="btn" data-act="add-print">🖨️ Log a print</button>
+    <button class="btn ghost" data-act="demo">Load demo data</button></div>`;
+  const recent=[...prints].slice(-5).reverse();
+  if(recent.length){ h+=`<h2>Recent prints</h2><table><tr><th>Print</th><th>Filament</th><th>Used</th><th>Cost</th><th></th></tr>${recent.map(p=>{const s=spools.find(x=>x.id===p.spoolId);const c=printCost(p);return `<tr><td>${esc(p.name)}</td><td>${s?esc(s.brand)+" "+esc(s.material):"—"}</td><td>${p.grams}g</td><td class="cost">${fmt(c.total)}</td><td>${p.result==="fail"?"❌":"✅"}</td></tr>`}).join("")}</table>` }
+  if(!spools.length)h+=`<div class="empty" style="margin-top:18px">No spools yet. Add your first spool — or load the demo data to see how it all works.</div>`;
+  return h;
+}
+function vSpools(){
+  let h=`<h1>Spools</h1><p class="sub">Weigh a spool and hit “Weigh-in” to correct the grams left (total weight minus the empty spool).</p>
+  <div class="actions" style="margin:0 0 14px"><button class="btn" data-act="add-spool">＋ Add spool</button></div>`;
+  if(!spools.length)return h+`<div class="empty">No spools yet.</div>`;
+  h+=`<table><tr><th>Filament</th><th>Left</th><th></th><th>Value left</th><th>Status</th><th></th></tr>${spools.map(s=>{const pct=Math.max(0,Math.min(100,Math.round(s.left/s.size*100)));const[cls,lab]=spoolState(s);
+    return `<tr><td><span class="dot" style="background:${esc(s.hex)}"></span><b>${esc(s.brand)} ${esc(s.material)}</b><br><span class="small mut">${esc(s.colour)}${s.loc?" · "+esc(s.loc):""}</span></td>
+    <td><b>${s.left}g</b> <span class="mut small">/ ${s.size}g</span></td>
+    <td><div class="bar"><i class="${pct<=15?"lowb":pct<=35?"mid":""}" style="width:${pct}%"></i></div></td>
+    <td>${fmt(spoolCostPerG(s)*s.left)}</td><td><span class="pill ${cls}">${lab}</span></td>
+    <td style="white-space:nowrap"><button class="btn ghost small" data-weigh="${s.id}">⚖️ Weigh-in</button> <button class="btn ghost small" data-edit-spool="${s.id}">Edit</button></td></tr>`}).join("")}</table>`;
+  return h;
+}
+function vPrints(){
+  let h=`<h1>Print log</h1><p class="sub">Logging a print deducts the grams from the spool automatically — including the painful failed ones.</p>
+  <div class="actions" style="margin:0 0 14px"><button class="btn" data-act="add-print">＋ Log a print</button>
+  <button class="btn ghost" data-act="csv">⬇ Export CSV</button></div>`;
+  if(!prints.length)return h+`<div class="empty">No prints logged yet.</div>`;
+  h+=`<table><tr><th>Date</th><th>Print</th><th>Spool</th><th>Used</th><th>Time</th><th>Filament</th><th>Electric</th><th>Total</th><th></th><th></th></tr>
+  ${[...prints].reverse().map(p=>{const s=spools.find(x=>x.id===p.spoolId);const c=printCost(p);
+    return `<tr><td class="small">${esc(p.date)}</td><td>${esc(p.name)}</td><td>${s?esc(s.brand)+" "+esc(s.material):"—"}</td><td>${p.grams}g</td><td>${p.hours}h</td><td>${fmt(c.filament)}</td><td>${fmt(c.elec)}</td><td class="cost">${fmt(c.total)}</td><td>${p.result==="fail"?"❌":"✅"}</td><td><button class="btn ghost small" data-edit-print="${p.id}">Edit</button></td></tr>`}).join("")}</table>`;
+  return h;
+}
+function vCalc(){
+  return `<h1>Print cost calculator 🧮</h1><p class="sub">Price a print before you run it — perfect for selling prints or quoting jobs.</p>
+  <div class="card" style="max-width:560px">
+    <div class="frow"><div><label>Filament price (£ per spool)</label><input id="c_price" type="number" step="0.01" value="14.99"></div>
+    <div><label>Spool size (g)</label><input id="c_size" type="number" value="1000"></div></div>
+    <div class="frow"><div><label>Filament used (g)</label><input id="c_grams" type="number" value="85"></div>
+    <div><label>Print time (hours)</label><input id="c_hours" type="number" step="0.1" value="4"></div></div>
+    <div class="frow"><div><label>Printer watts</label><input id="c_watts" type="number" value="200"></div>
+    <div><label>Electricity (£/kWh)</label><input id="c_kwh" type="number" step="0.001" value="${settings.kwh}"></div></div>
+    <div class="frow"><div><label>Add wear & tear / extras (£)</label><input id="c_extra" type="number" step="0.01" value="0"></div>
+    <div><label>Your time on it (hours, optional — priced at £10/hr)</label><input id="c_labour" type="number" step="0.1" value="0"></div></div>
+    <div id="c_out" style="font-size:17px;margin-top:8px"></div>
+  </div>`;
+}
+function vWish(){
+  let h=`<h1>Wishlist 🛒</h1><p class="sub">Spools you want next — so you stop impulse-buying the same colour twice.</p>
+  <div class="frow" style="max-width:640px"><div><label>Filament</label><input id="w_name" placeholder="e.g. eSUN PLA+ Orange"></div>
+  <div><label>Link (optional)</label><input id="w_link" placeholder="Shop link"></div></div>
+  <div class="actions" style="margin:0 0 14px"><button class="btn" data-act="add-wish">＋ Add to wishlist</button></div>`;
+  if(!wish.length)return h+`<div class="empty">Wishlist is empty.</div>`;
+  h+=wish.map(w=>`<p>🧵 <b>${esc(w.name)}</b> ${w.link?`<a href="${esc(w.link)}" target="_blank" rel="noopener">view</a>`:""} <button class="btn ghost small" data-del-wish="${w.id}">Remove</button></p>`).join("");
+  return h;
+}
+function vSettings(){
+  return `<h1>Settings ⚙️</h1><div class="card" style="max-width:620px">
+  <div class="frow"><div><label>Electricity price (£/kWh)</label><input id="s_kwh" type="number" step="0.001" value="${settings.kwh}"></div>
+  <div><label>Low-spool warning (grams)</label><input id="s_low" type="number" value="${settings.lowG}"></div></div>
+  <h3 style="margin-top:16px">Printers</h3><div id="s_printers">${printers.map((p,i)=>`<div class="frow"><div><label>Name</label><input data-pn="${i}" value="${esc(p.name)}"></div><div><label>Watts</label><input data-pw="${i}" type="number" value="${p.watts}"></div></div>`).join("")}</div>
+  <div class="actions"><button class="btn ghost" data-act="add-printer">＋ Add printer</button><button class="btn" data-act="save-settings">Save settings</button></div>
+  <h3 style="margin-top:22px">Your data</h3>
+  <div class="actions"><button class="btn ghost" data-act="backup">⬇ Backup (JSON)</button>
+  <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">⬆ Restore<input type="file" id="restoreFile" accept=".json" style="display:none"></label>
+  <button class="btn danger" data-act="wipe">Delete everything</button></div>
+  <p class="small mut">Data is stored on this machine only. In the desktop app it also saves to a permanent file, so clearing your browser can't wipe it.</p></div>`;
+}
+function calcOut(){ const g=id=>parseFloat(document.getElementById(id)?.value)||0;
+  const fil=g("c_price")/Math.max(1,g("c_size"))*g("c_grams"), elec=g("c_watts")/1000*g("c_hours")*g("c_kwh"), extra=g("c_extra"), lab=g("c_labour")*10;
+  const o=document.getElementById("c_out"); if(o)o.innerHTML=`Filament <b>${fmt(fil)}</b> · Electricity <b>${fmt(elec)}</b> · Extras <b>${fmt(extra)}</b><br>Total print cost: <span class="cost" style="font-size:22px">${fmt(fil+elec+extra)}</span>${lab?`<br><span class="small mut">With your time at £10/hr: <b>${fmt(fil+elec+extra+lab)}</b> — charge at least this if you're selling it.</span>`:""}`;
+}
+function openSpool(id){ editSpoolId=id||null; const s=id?spools.find(x=>x.id===id):null;
+  document.getElementById("spoolModalTitle").textContent=s?"Edit spool":"Add spool";
+  document.getElementById("sp_brand").value=s?s.brand:""; document.getElementById("sp_material").value=s?s.material:"PLA";
+  document.getElementById("sp_colour").value=s?s.colour:""; document.getElementById("sp_hex").value=s?s.hex:"#ff7a1a";
+  document.getElementById("sp_size").value=s?s.size:1000; document.getElementById("sp_empty").value=s?s.empty:140;
+  document.getElementById("sp_left").value=s?s.left:1000; document.getElementById("sp_price").value=s?s.price:"";
+  document.getElementById("sp_loc").value=s?s.loc:""; document.getElementById("sp_notes").value=s?s.notes:"";
+  document.getElementById("spoolDelete").style.display=s?"":"none";
+  document.getElementById("spoolModal").classList.add("open"); }
+function openPrint(id){ editPrintId=id||null; const p=id?prints.find(x=>x.id===id):null;
+  document.getElementById("printModalTitle").textContent=p?"Edit print":"Log a print";
+  document.getElementById("pr_spool").innerHTML=spools.map(s=>`<option value="${s.id}">${esc(s.brand)} ${esc(s.material)} — ${esc(s.colour)} (${s.left}g left)</option>`).join("");
+  document.getElementById("pr_printer").innerHTML=printers.map(pr=>`<option>${esc(pr.name)}</option>`).join("");
+  document.getElementById("pr_name").value=p?p.name:""; if(p)document.getElementById("pr_spool").value=p.spoolId;
+  if(p)document.getElementById("pr_printer").value=p.printer;
+  document.getElementById("pr_grams").value=p?p.grams:""; document.getElementById("pr_hours").value=p?p.hours:"";
+  document.getElementById("pr_result").value=p?p.result:"ok";
+  document.getElementById("printDelete").style.display=p?"":"none";
+  updPrintPreview();
+  document.getElementById("printModal").classList.add("open"); }
+function updPrintPreview(){ const sid=document.getElementById("pr_spool").value; const s=spools.find(x=>x.id===sid);
+  const grams=parseFloat(document.getElementById("pr_grams").value)||0, hours=parseFloat(document.getElementById("pr_hours").value)||0;
+  const pr=printers.find(x=>x.name===document.getElementById("pr_printer").value)||printers[0];
+  const fc=s?spoolCostPerG(s)*grams:0, ec=(pr?pr.watts:200)/1000*hours*settings.kwh;
+  document.getElementById("pr_cost_preview").textContent=s?`This print costs about ${fmt(fc+ec)} (${fmt(fc)} filament + ${fmt(ec)} electricity) and leaves ${Math.max(0,s.left-(editPrintId?0:grams))}g on the spool.`:"";
+}
+function bind(){
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>document.querySelectorAll(".modal").forEach(x=>x.classList.remove("open")));
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act));
+  document.querySelectorAll("[data-edit-spool]").forEach(b=>b.onclick=()=>openSpool(b.dataset.editSpool));
+  document.querySelectorAll("[data-edit-print]").forEach(b=>b.onclick=()=>openPrint(b.dataset.editPrint));
+  document.querySelectorAll("[data-del-wish]").forEach(b=>b.onclick=()=>{wish=wish.filter(w=>w.id!==b.dataset.delWish);save(K.wish,wish);render()});
+  document.querySelectorAll("[data-weigh]").forEach(b=>b.onclick=()=>{ const s=spools.find(x=>x.id===b.dataset.weigh); if(!s)return;
+    const w=prompt(`Weigh the whole spool (${s.brand} ${s.colour}) and enter TOTAL grams on the scale:\n(empty spool is ${s.empty}g)`); if(w===null)return;
+    const left=Math.max(0,Math.round(parseFloat(w)-s.empty)); if(isNaN(left))return;
+    s.left=left; save(K.spools,spools); toast(`Updated: ${left}g left`); render(); });
+  ["c_price","c_size","c_grams","c_hours","c_watts","c_kwh","c_extra","c_labour"].forEach(id=>{const el=document.getElementById(id); if(el)el.oninput=calcOut});
+  if(view==="calc")calcOut();
+  const rf=document.getElementById("restoreFile"); if(rf)rf.onchange=()=>{ const f=rf.files[0]; if(!f)return; const r=new FileReader();
+    r.onload=()=>{ try{ const d=JSON.parse(r.result); spools=d.spools||[]; prints=d.prints||[]; printers=d.printers||printers; wish=d.wish||[]; settings=Object.assign(settings,d.settings||{});
+      save(K.spools,spools);save(K.prints,prints);save(K.printers,printers);save(K.wish,wish);save(K.settings,settings); toast("Restored ✅"); render(); }catch(e){ alert("That file didn't work.") } }; r.readAsText(f); };
+  const ps=document.getElementById("pr_spool"), pg=document.getElementById("pr_grams"), ph=document.getElementById("pr_hours"), pp=document.getElementById("pr_printer");
+  [ps,pg,ph,pp].forEach(el=>{if(el){el.oninput=updPrintPreview; el.onchange=updPrintPreview}});
+}
+function act(a){
+  if(a==="add-spool"){ if(DEMO&&spools.length>=DEMO_MAX_SPOOLS){alert("Demo limit: "+DEMO_MAX_SPOOLS+" spools. The full version is unlimited — link in the shop.");return} openSpool(null) }
+  if(a==="add-print"){ if(!spools.length){alert("Add a spool first.");return} openPrint(null) }
+  if(a==="add-wish"){ const n=document.getElementById("w_name").value.trim(); if(!n)return; wish.push({id:uid(),name:n,link:document.getElementById("w_link").value.trim()}); save(K.wish,wish); render() }
+  if(a==="demo"){ if(spools.length&&!confirm("Replace current data with demo data?"))return;
+    spools=[{id:uid(),brand:"eSUN",material:"PLA+",colour:"Black",hex:"#22242a",size:1000,empty:140,left:642,price:14.99,loc:"Dry box 1",notes:""},
+      {id:uid(),brand:"Bambu",material:"PLA",colour:"Jade White",hex:"#e8e6df",size:1000,empty:140,left:120,price:16.99,loc:"AMS slot 2",notes:""},
+      {id:uid(),brand:"Sunlu",material:"PETG",colour:"Blue",hex:"#2456c8",size:1000,empty:140,left:905,price:12.99,loc:"Shelf",notes:""},
+      {id:uid(),brand:"Eryone",material:"Silk PLA",colour:"Gold",hex:"#d4af37",size:1000,empty:140,left:0,price:17.99,loc:"",notes:""}];
+    prints=[{id:uid(),date:new Date().toISOString().slice(0,10),name:"Phone stand",spoolId:spools[0].id,printer:printers[0].name,grams:64,hours:2.5,result:"ok"},
+      {id:uid(),date:new Date().toISOString().slice(0,10),name:"Cable bracket (failed)",spoolId:spools[1].id,printer:printers[0].name,grams:22,hours:0.8,result:"fail"}];
+    save(K.spools,spools); save(K.prints,prints); toast("Demo data loaded"); render(); }
+  if(a==="csv"){ const rows=[["Date","Print","Spool","Grams","Hours","Filament £","Electricity £","Total £","Result"],...prints.map(p=>{const s=spools.find(x=>x.id===p.spoolId);const c=printCost(p);return[p.date,p.name,s?s.brand+" "+s.material:"",p.grams,p.hours,c.filament.toFixed(2),c.elec.toFixed(2),c.total.toFixed(2),p.result]})];
+    dl("filamentvault-prints.csv", rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n"), "text/csv"); }
+  if(a==="backup"){ dl("filamentvault-backup.json", JSON.stringify({spools,prints,printers,wish,settings},null,2), "application/json") }
+  if(a==="wipe"){ if(confirm("Delete ALL FilamentVault data on this machine?")){ spools=[];prints=[];wish=[]; save(K.spools,spools);save(K.prints,prints);save(K.wish,wish); render(); } }
+  if(a==="add-printer"){ printers.push({name:"Printer "+(printers.length+1),watts:200}); save(K.printers,printers); render(); }
+  if(a==="save-settings"){ settings.kwh=parseFloat(document.getElementById("s_kwh").value)||settings.kwh; settings.lowG=parseInt(document.getElementById("s_low").value)||150;
+    printers=printers.map((p,i)=>({name:document.querySelector(`[data-pn="${i}"]`)?.value||p.name, watts:parseFloat(document.querySelector(`[data-pw="${i}"]`)?.value)||p.watts}));
+    save(K.settings,settings); save(K.printers,printers); toast("Saved ✅"); render(); }
+}
+function dl(name,content,type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000) }
+document.getElementById("spoolSave").onclick=()=>{ const s={ id:editSpoolId||uid(), brand:document.getElementById("sp_brand").value.trim()||"Unknown",
+  material:document.getElementById("sp_material").value, colour:document.getElementById("sp_colour").value.trim()||"—", hex:document.getElementById("sp_hex").value,
+  size:parseInt(document.getElementById("sp_size").value)||1000, empty:parseInt(document.getElementById("sp_empty").value)||0,
+  left:Math.max(0,parseInt(document.getElementById("sp_left").value)||0), price:parseFloat(document.getElementById("sp_price").value)||0,
+  loc:document.getElementById("sp_loc").value.trim(), notes:document.getElementById("sp_notes").value.trim() };
+  if(editSpoolId){ spools=spools.map(x=>x.id===editSpoolId?s:x) } else spools.push(s);
+  save(K.spools,spools); document.getElementById("spoolModal").classList.remove("open"); toast("Spool saved ✅"); render(); };
+document.getElementById("spoolDelete").onclick=()=>{ if(confirm("Delete this spool? Prints logged against it keep their costs.")){ spools=spools.filter(x=>x.id!==editSpoolId); save(K.spools,spools); document.getElementById("spoolModal").classList.remove("open"); render(); } };
+document.getElementById("printSave").onclick=()=>{ const grams=parseFloat(document.getElementById("pr_grams").value)||0;
+  const p={ id:editPrintId||uid(), date:new Date().toISOString().slice(0,10), name:document.getElementById("pr_name").value.trim()||"Untitled print",
+    spoolId:document.getElementById("pr_spool").value, printer:document.getElementById("pr_printer").value, grams, hours:parseFloat(document.getElementById("pr_hours").value)||0, result:document.getElementById("pr_result").value };
+  if(editPrintId){ const old=prints.find(x=>x.id===editPrintId); const os=spools.find(x=>x.id===old.spoolId); if(os){os.left+=old.grams} prints=prints.map(x=>x.id===editPrintId?p:x); }
+  else prints.push(p);
+  const s=spools.find(x=>x.id===p.spoolId); if(s){ s.left=Math.max(0,s.left-grams); save(K.spools,spools) }
+  save(K.prints,prints); document.getElementById("printModal").classList.remove("open"); toast("Print logged ✅"); render(); };
+document.getElementById("printDelete").onclick=()=>{ if(confirm("Delete this print and put its grams back on the spool?")){ const old=prints.find(x=>x.id===editPrintId); const s=spools.find(x=>x.id===old.spoolId); if(s){s.left+=old.grams; save(K.spools,spools)} prints=prints.filter(x=>x.id!==editPrintId); save(K.prints,prints); document.getElementById("printModal").classList.remove("open"); render(); } };
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});
+if(DEMO){ const b=document.getElementById("demoBanner"); b.style.display="block"; b.textContent="DEMO VERSION — limited to "+DEMO_MAX_SPOOLS+" spools. The full unlimited version is on Etsy (shop: ByteForgeUK)."; }
+pullFile(); render();
+</script>
+</body>
+</html>

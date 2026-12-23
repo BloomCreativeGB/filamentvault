@@ -1,0 +1,1 @@
+{"background_color": "#0e1420", "description": "Filament tracker and print cost calculator for 3D printing \u2014 no subscription.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icon.svg", "type": "image/svg+xml"}], "name": "FilamentVault", "scope": "./", "short_name": "FilamentVault", "start_url": "./", "theme_color": "#0e1420"}

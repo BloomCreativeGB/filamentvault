@@ -101,6 +101,14 @@ a{color:var(--acc2)}
   <div class="actions"><button class="btn" id="printSave">Save print</button><button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="printDelete" style="display:none">Delete</button></div>
 </div></div>
 
+<div class="modal" id="weighModal"><div class="sheet">
+  <h2>⚖️ Weigh-in</h2>
+  <p class="small mut" id="weighInfo"></p>
+  <div><label>Total weight on the scales (grams, spool included)</label><input id="weighInput" type="number" min="0" placeholder="e.g. 700"></div>
+  <p class="small" id="weighPreview" style="margin-top:10px"></p>
+  <div class="actions"><button class="btn" id="weighSave">Update spool</button><button class="btn ghost" data-close>Cancel</button></div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 
 <script>window.FV_DEMO=true;</script>
@@ -114,7 +122,7 @@ const save=(k,v)=>{localStorage.setItem(k,JSON.stringify(v)); pushFile();};
 let spools=load(K.spools,[]), prints=load(K.prints,[]), printers=load(K.printers,[{name:"Printer 1",watts:200}]),
     wish=load(K.wish,[]),
     settings=Object.assign({kwh:0.245, lowG:150, business:""}, load(K.settings,{}));
-let view="home", editSpoolId=null, editPrintId=null;
+let view="home", editSpoolId=null, editPrintId=null, weighId=null;
 const fmt=n=>"£"+(Math.round(n*100)/100).toFixed(2);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -260,9 +268,10 @@ function bind(){
   document.querySelectorAll("[data-edit-print]").forEach(b=>b.onclick=()=>openPrint(b.dataset.editPrint));
   document.querySelectorAll("[data-del-wish]").forEach(b=>b.onclick=()=>{wish=wish.filter(w=>w.id!==b.dataset.delWish);save(K.wish,wish);render()});
   document.querySelectorAll("[data-weigh]").forEach(b=>b.onclick=()=>{ const s=spools.find(x=>x.id===b.dataset.weigh); if(!s)return;
-    const w=prompt(`Weigh the whole spool (${s.brand} ${s.colour}) and enter TOTAL grams on the scale:\n(empty spool is ${s.empty}g)`); if(w===null)return;
-    const left=Math.max(0,Math.round(parseFloat(w)-s.empty)); if(isNaN(left))return;
-    s.left=left; save(K.spools,spools); toast(`Updated: ${left}g left`); render(); });
+    weighId=s.id; document.getElementById("weighInfo").textContent=`${s.brand} ${s.material} — ${s.colour}. The empty spool weighs ${s.empty}g, so filament left = total weight − ${s.empty}g.`;
+    const wi=document.getElementById("weighInput"); wi.value=""; document.getElementById("weighPreview").textContent="";
+    wi.oninput=()=>{ const v=parseFloat(wi.value); document.getElementById("weighPreview").textContent=isNaN(v)?"":`That gives you ${Math.max(0,Math.round(v-s.empty))}g of filament left.` };
+    document.getElementById("weighModal").classList.add("open"); });
   ["c_price","c_size","c_grams","c_hours","c_watts","c_kwh","c_extra","c_labour"].forEach(id=>{const el=document.getElementById(id); if(el)el.oninput=calcOut});
   if(view==="calc")calcOut();
   const rf=document.getElementById("restoreFile"); if(rf)rf.onchange=()=>{ const f=rf.files[0]; if(!f)return; const r=new FileReader();
@@ -293,6 +302,10 @@ function act(a){
     save(K.settings,settings); save(K.printers,printers); toast("Saved ✅"); render(); }
 }
 function dl(name,content,type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000) }
+document.getElementById("weighSave").onclick=()=>{ const s=spools.find(x=>x.id===weighId); if(!s)return;
+  const v=parseFloat(document.getElementById("weighInput").value); if(isNaN(v))return;
+  s.left=Math.max(0,Math.round(v-s.empty)); save(K.spools,spools);
+  document.getElementById("weighModal").classList.remove("open"); toast(`Updated: ${s.left}g left ✅`); render(); };
 document.getElementById("spoolSave").onclick=()=>{ const s={ id:editSpoolId||uid(), brand:document.getElementById("sp_brand").value.trim()||"Unknown",
   material:document.getElementById("sp_material").value, colour:document.getElementById("sp_colour").value.trim()||"—", hex:document.getElementById("sp_hex").value,
   size:parseInt(document.getElementById("sp_size").value)||1000, empty:parseInt(document.getElementById("sp_empty").value)||0,

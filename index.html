@@ -168,11 +168,10 @@ function vHome(){
   if(low.length||out.length){ h+=`<h2>⚠️ Needs attention</h2>`+[...out,...low].map(s=>`<p><span class="dot" style="background:${esc(s.hex)}"></span><b>${esc(s.brand)} ${esc(s.material)} — ${esc(s.colour)}</b>: ${s.left<=0?"<b>empty</b>":s.left+"g left"}</p>`).join("") }
   h+=`<h2>Quick actions</h2><div class="actions" style="margin-top:0">
     <button class="btn" data-act="add-spool">＋ Add a spool</button>
-    <button class="btn" data-act="add-print">🖨️ Log a print</button>
-    <button class="btn ghost" data-act="demo">Load demo data</button></div>`;
+    <button class="btn" data-act="add-print">🖨️ Log a print</button></div>`;
   const recent=[...prints].slice(-5).reverse();
   if(recent.length){ h+=`<h2>Recent prints</h2><table><tr><th>Print</th><th>Filament</th><th>Used</th><th>Cost</th><th></th></tr>${recent.map(p=>{const s=spools.find(x=>x.id===p.spoolId);const c=printCost(p);return `<tr><td>${esc(p.name)}</td><td>${s?esc(s.brand)+" "+esc(s.material):"—"}</td><td>${p.grams}g</td><td class="cost">${fmt(c.total)}</td><td>${p.result==="fail"?"❌":"✅"}</td></tr>`}).join("")}</table>` }
-  if(!spools.length)h+=`<div class="empty" style="margin-top:18px">No spools yet. Add your first spool — or load the demo data to see how it all works.</div>`;
+  if(!spools.length)h+=`<div class="empty" style="margin-top:18px">No spools yet — this is your own private vault, stored only on this machine. Add your first spool to get started.</div>`;
   return h;
 }
 function vSpools(){
@@ -285,14 +284,6 @@ function act(a){
   if(a==="add-spool"){ if(DEMO&&spools.length>=DEMO_MAX_SPOOLS){alert("Demo limit: "+DEMO_MAX_SPOOLS+" spools. The full version is unlimited — link in the shop.");return} openSpool(null) }
   if(a==="add-print"){ if(!spools.length){alert("Add a spool first.");return} openPrint(null) }
   if(a==="add-wish"){ const n=document.getElementById("w_name").value.trim(); if(!n)return; wish.push({id:uid(),name:n,link:document.getElementById("w_link").value.trim()}); save(K.wish,wish); render() }
-  if(a==="demo"){ if(spools.length&&!confirm("Replace current data with demo data?"))return;
-    spools=[{id:uid(),brand:"eSUN",material:"PLA+",colour:"Black",hex:"#22242a",size:1000,empty:140,left:642,price:14.99,loc:"Dry box 1",notes:""},
-      {id:uid(),brand:"Bambu",material:"PLA",colour:"Jade White",hex:"#e8e6df",size:1000,empty:140,left:120,price:16.99,loc:"AMS slot 2",notes:""},
-      {id:uid(),brand:"Sunlu",material:"PETG",colour:"Blue",hex:"#2456c8",size:1000,empty:140,left:905,price:12.99,loc:"Shelf",notes:""},
-      {id:uid(),brand:"Eryone",material:"Silk PLA",colour:"Gold",hex:"#d4af37",size:1000,empty:140,left:0,price:17.99,loc:"",notes:""}];
-    prints=[{id:uid(),date:new Date().toISOString().slice(0,10),name:"Phone stand",spoolId:spools[0].id,printer:printers[0].name,grams:64,hours:2.5,result:"ok"},
-      {id:uid(),date:new Date().toISOString().slice(0,10),name:"Cable bracket (failed)",spoolId:spools[1].id,printer:printers[0].name,grams:22,hours:0.8,result:"fail"}];
-    save(K.spools,spools); save(K.prints,prints); toast("Demo data loaded"); render(); }
   if(a==="csv"){ const rows=[["Date","Print","Spool","Grams","Hours","Filament £","Electricity £","Total £","Result"],...prints.map(p=>{const s=spools.find(x=>x.id===p.spoolId);const c=printCost(p);return[p.date,p.name,s?s.brand+" "+s.material:"",p.grams,p.hours,c.filament.toFixed(2),c.elec.toFixed(2),c.total.toFixed(2),p.result]})];
     dl("filamentvault-prints.csv", rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n"), "text/csv"); }
   if(a==="backup"){ dl("filamentvault-backup.json", JSON.stringify({spools,prints,printers,wish,settings},null,2), "application/json") }
